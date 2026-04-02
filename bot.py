@@ -7,17 +7,32 @@ import edge_tts
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 
 VOICE_MAP = {
-    "km": "km-KH-PisethNeural",
-    "en": "en-US-JennyNeural",
-    "th": "th-TH-PremwadeeNeural",
-    "ar": "ar-SA-ZariyahNeural",
-    "zh": "zh-CN-XiaoxiaoNeural",
-    "ja": "ja-JP-NanamiNeural",
-    "ko": "ko-KR-SunHiNeural",
-    "ru": "ru-RU-SvetlanaNeural",
-    "fr": "fr-FR-DeniseNeural",
-    "es": "es-ES-ElviraNeural",
-    "vi": "vi-VN-HoaiMyNeural",
+    "male": {
+        "km": "km-KH-PisethNeural",
+        "en": "en-US-GuyNeural",
+        "th": "th-TH-NiwatNeural",
+        "ar": "ar-SA-HamedNeural",
+        "zh": "zh-CN-YunxiNeural",
+        "ja": "ja-JP-KeitaNeural",
+        "ko": "ko-KR-InJoonNeural",
+        "ru": "ru-RU-DmitryNeural",
+        "fr": "fr-FR-HenriNeural",
+        "es": "es-ES-AlvaroNeural",
+        "vi": "vi-VN-NamMinhNeural",
+    },
+    "female": {
+        "km": "km-KH-SreymomNeural",
+        "en": "en-US-JennyNeural",
+        "th": "th-TH-PremwadeeNeural",
+        "ar": "ar-SA-ZariyahNeural",
+        "zh": "zh-CN-XiaoxiaoNeural",
+        "ja": "ja-JP-NanamiNeural",
+        "ko": "ko-KR-SunHiNeural",
+        "ru": "ru-RU-SvetlanaNeural",
+        "fr": "fr-FR-DeniseNeural",
+        "es": "es-ES-ElviraNeural",
+        "vi": "vi-VN-HoaiMyNeural",
+    },
 }
 
 def detect_language(text: str) -> str:
@@ -43,14 +58,27 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_chat_action(update.effective_chat.id, constants.ChatAction.TYPING)
     await update.message.reply_text(
         "សួស្តី! ខ្ញុំជា Text-to-Voice Bot។\n\n"
-        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងច្បាស់ៗ ដោយស្វ័យប្រវត្តិ!\n\n"
-        "Hello! Just send me any text and I will automatically convert it to a clear voice message!"
+        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងដោយស្វ័យប្រវត្តិ!\n\n"
+        "កំណត់សំឡេង:\n"
+        "/male — សំឡេងប្រុស\n"
+        "/female — សំឡេងស្រី\n\n"
+        "Hello! Send any text and I'll convert it to voice automatically!\n"
+        "Use /male or /female to switch voice gender."
     )
+
+async def set_male(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["gender"] = "male"
+    await update.message.reply_text("✅ បានកំណត់ជា សំឡេងប្រុស (Male voice)")
+
+async def set_female(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["gender"] = "female"
+    await update.message.reply_text("✅ បានកំណត់ជា សំឡេងស្រី (Female voice)")
 
 async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
     lang = detect_language(text)
-    voice = VOICE_MAP.get(lang, VOICE_MAP["en"])
+    gender = context.user_data.get("gender", "female")
+    voice = VOICE_MAP[gender].get(lang, VOICE_MAP[gender]["en"])
 
     await context.bot.send_chat_action(update.effective_chat.id, constants.ChatAction.RECORD_VOICE)
 
@@ -79,5 +107,7 @@ async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 app = ApplicationBuilder().token(TOKEN).build()
 app.add_handler(CommandHandler("start", start))
+app.add_handler(CommandHandler("male", set_male))
+app.add_handler(CommandHandler("female", set_female))
 app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_to_voice))
 app.run_polling()
