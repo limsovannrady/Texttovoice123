@@ -99,18 +99,31 @@ async def see(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     total_users = len(stats["users"])
-    if stats["users"]:
-        user_list = "\n".join(
-            [f"• {name}\n  ID: {uid}" for uid, name in stats["users"].items()]
-        )
-    else:
-        user_list = "គ្មានអ្នកប្រើប្រាស់"
 
-    await update.message.reply_text(
-        f"👥 អ្នកប្រើប្រាស់សរុប: {total_users} នាក់\n"
-        "━━━━━━━━━━━━━━━\n"
-        f"{user_list}"
-    )
+    if not stats["users"]:
+        await update.message.reply_text("👥 គ្មានអ្នកប្រើប្រាស់នៅឡើយ។")
+        return
+
+    lines = [f"អ្នកប្រើប្រាស់សរុប: {total_users} នាក់\n"]
+    lines.append("=" * 30)
+    for i, (uid, name) in enumerate(stats["users"].items(), 1):
+        lines.append(f"{i}. {name}")
+        lines.append(f"   ID: {uid}")
+    lines.append("=" * 30)
+
+    content = "\n".join(lines).encode("utf-8")
+    file_obj = tempfile.NamedTemporaryFile(suffix=".txt", delete=False)
+    file_obj.write(content)
+    file_obj.close()
+
+    with open(file_obj.name, "rb") as f:
+        await update.message.reply_document(
+            document=f,
+            filename="users.txt",
+            caption=f"👥 អ្នកប្រើប្រាស់សរុប: {total_users} នាក់",
+        )
+
+    os.unlink(file_obj.name)
 
 async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
