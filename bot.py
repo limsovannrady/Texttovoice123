@@ -98,7 +98,6 @@ async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 caption="@limsovannardybot",
                 reply_parameters=ReplyParameters(
                     message_id=update.message.message_id,
-                    quote=text,
                 )
             )
 
