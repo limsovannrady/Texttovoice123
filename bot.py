@@ -68,8 +68,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     name = update.effective_user.first_name
     await context.bot.send_chat_action(update.effective_chat.id, constants.ChatAction.TYPING)
     await update.message.reply_text(
-        f"សួស្តី {name}! ខ្ញុំជា Text to Voice Bot។\n\n"
-        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងដោយស្វ័យប្រវត្តិ។\n\n"
+        f"សួស្តី {name}\n\n"
+        "ខ្ញុំជា Text to Voice Bot\n\n"
+        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងដោយស្វ័យប្រវត្តិ។\n\n\n"
         "កំណត់សំឡេង:\n"
         "/male — សំឡេងប្រុស\n"
         "/female — សំឡេងស្រី"
@@ -101,7 +102,6 @@ async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
         with open(tmp_path, "rb") as audio_file:
             await update.message.reply_voice(
                 voice=audio_file,
-                caption="@limsovannardybot",
                 reply_parameters=ReplyParameters(
                     message_id=update.message.message_id,
                 )
