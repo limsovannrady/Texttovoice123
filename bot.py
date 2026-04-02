@@ -2,7 +2,7 @@ import os
 import logging
 import tempfile
 from datetime import datetime
-from telegram import Update, constants, ReplyParameters, BotCommand
+from telegram import Update, constants, ReplyParameters, BotCommand, ForceReply
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 import edge_tts
 
@@ -80,7 +80,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         f"សួស្តី {name}\n\n"
         "ខ្ញុំជា Text to Voice Bot\n\n"
-        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងដោយស្វ័យប្រវត្តិ។"
+        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងដោយស្វ័យប្រវត្តិ។",
+        reply_markup=ForceReply(selective=True),
     )
 
 async def set_male(update: Update, context: ContextTypes.DEFAULT_TYPE):
