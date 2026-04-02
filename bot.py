@@ -80,10 +80,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         f"សួស្តី {name}\n\n"
         "ខ្ញុំជា Text to Voice Bot\n\n"
-        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងដោយស្វ័យប្រវត្តិ។\n\n\n"
-        "កំណត់សំឡេង:\n"
-        "/male — សំឡេងប្រុស\n"
-        "/female — សំឡេងស្រី"
+        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងដោយស្វ័យប្រវត្តិ។"
     )
 
 async def set_male(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -100,21 +97,16 @@ async def see(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("⛔ អ្នកមិនមានសិទ្ធិប្រើ command នេះទេ។")
         return
 
-    uptime = datetime.now() - stats["started_at"]
-    hours, remainder = divmod(int(uptime.total_seconds()), 3600)
-    minutes, seconds = divmod(remainder, 60)
-
     total_users = len(stats["users"])
-    user_list = "\n".join(
-        [f"  • {name} (ID: {uid})" for uid, name in stats["users"].items()]
-    ) or "  គ្មានអ្នកប្រើប្រាស់"
+    if stats["users"]:
+        user_list = "\n".join(
+            [f"• {name}\n  ID: {uid}" for uid, name in stats["users"].items()]
+        )
+    else:
+        user_list = "គ្មានអ្នកប្រើប្រាស់"
 
     await update.message.reply_text(
-        "📊 ស្ថិតិ Bot\n"
-        "━━━━━━━━━━━━━━━\n"
-        f"⏱ Uptime: {hours}h {minutes}m {seconds}s\n"
-        f"🎙 Voice ផ្ញើសរុប: {stats['total_voice']}\n"
-        f"👥 អ្នកប្រើប្រាស់: {total_users} នាក់\n"
+        f"👥 អ្នកប្រើប្រាស់សរុប: {total_users} នាក់\n"
         "━━━━━━━━━━━━━━━\n"
         f"{user_list}"
     )
