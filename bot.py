@@ -1,7 +1,7 @@
 import os
 import logging
 import tempfile
-from telegram import Update, constants, ReplyParameters
+from telegram import Update, constants, ReplyParameters, BotCommand
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 import edge_tts
 
@@ -57,25 +57,31 @@ def detect_language(text: str) -> str:
             return "ru"
     return "en"
 
+async def post_init(application):
+    await application.bot.set_my_commands([
+        BotCommand("start", "ចាប់ផ្តើម / Start bot"),
+        BotCommand("male", "ប្តូរទៅ សំឡេងប្រុស"),
+        BotCommand("female", "ប្តូរទៅ សំឡេងស្រី"),
+    ])
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    name = update.effective_user.first_name
     await context.bot.send_chat_action(update.effective_chat.id, constants.ChatAction.TYPING)
     await update.message.reply_text(
-        "សួស្តី! ខ្ញុំជា Text-to-Voice Bot។\n\n"
-        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងដោយស្វ័យប្រវត្តិ!\n\n"
+        f"សួស្តី {name}! ខ្ញុំជា Text to Voice Bot។\n\n"
+        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងដោយស្វ័យប្រវត្តិ។\n\n"
         "កំណត់សំឡេង:\n"
         "/male — សំឡេងប្រុស\n"
-        "/female — សំឡេងស្រី\n\n"
-        "Hello! Send any text and I'll convert it to voice automatically!\n"
-        "Use /male or /female to switch voice gender."
+        "/female — សំឡេងស្រី"
     )
 
 async def set_male(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["gender"] = "male"
-    await update.message.reply_text("✅ បានកំណត់ជា សំឡេងប្រុស (Male voice)")
+    await update.message.reply_text("✅ បានកំណត់ជា សំឡេងប្រុស")
 
 async def set_female(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["gender"] = "female"
-    await update.message.reply_text("✅ បានកំណត់ជា សំឡេងស្រី (Female voice)")
+    await update.message.reply_text("✅ បានកំណត់ជា សំឡេងស្រី")
 
 async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
@@ -105,9 +111,9 @@ async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     except Exception as e:
         logging.error(f"Error in text_to_voice: {e}", exc_info=True)
-        await update.message.reply_text("មានបញ្ហា សូមសាកល្បងម្ដងទៀត។ / Sorry, please try again.")
+        await update.message.reply_text("មានបញ្ហា សូមសាកល្បងម្ដងទៀត។")
 
-app = ApplicationBuilder().token(TOKEN).build()
+app = ApplicationBuilder().token(TOKEN).post_init(post_init).build()
 app.add_handler(CommandHandler("start", start))
 app.add_handler(CommandHandler("male", set_male))
 app.add_handler(CommandHandler("female", set_female))
