@@ -1,8 +1,11 @@
 import os
+import logging
 import tempfile
 from telegram import Update, constants, ReplyParameters
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 import edge_tts
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 
@@ -95,14 +98,14 @@ async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 caption="@limsovannardybot",
                 reply_parameters=ReplyParameters(
                     message_id=update.message.message_id,
-                    quote=True,
-                    quote_text=text,
+                    quote=text,
                 )
             )
 
         os.unlink(tmp_path)
 
-    except Exception:
+    except Exception as e:
+        logging.error(f"Error in text_to_voice: {e}", exc_info=True)
         await update.message.reply_text("មានបញ្ហា សូមសាកល្បងម្ដងទៀត។ / Sorry, please try again.")
 
 app = ApplicationBuilder().token(TOKEN).build()
@@ -110,4 +113,4 @@ app.add_handler(CommandHandler("start", start))
 app.add_handler(CommandHandler("male", set_male))
 app.add_handler(CommandHandler("female", set_female))
 app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_to_voice))
-app.run_polling()
+app.run_polling(drop_pending_updates=True)
