@@ -62,7 +62,7 @@ async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await communicate.save(tmp_path)
 
         with open(tmp_path, "rb") as audio_file:
-            await update.message.reply_voice(voice=audio_file)
+            await update.message.reply_voice(voice=audio_file, caption="@limsovannardybot")
 
         os.unlink(tmp_path)
 
