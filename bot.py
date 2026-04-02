@@ -6,7 +6,7 @@ from gtts import gTTS
 
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 
-def detect_language(text: str) -> str | None:
+def detect_language(text: str) -> str:
     for ch in text:
         cp = ord(ch)
         if 0x1780 <= cp <= 0x17FF:
@@ -23,39 +23,19 @@ def detect_language(text: str) -> str | None:
             return "ko"
         if 0x0400 <= cp <= 0x04FF:
             return "ru"
-    return None
+    return "en"
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_chat_action(update.effective_chat.id, constants.ChatAction.TYPING)
     await update.message.reply_text(
-        "Hello! I'm a Text-to-Voice bot.\n\n"
-        "Just send me any text and I'll convert it to a voice message.\n\n"
-        "I auto-detect Khmer, Thai, Arabic, Chinese, Japanese, Korean, and Russian.\n\n"
-        "You can also manually set a language:\n"
-        "/lang <code>  (e.g. /lang km, /lang en, /lang fr, /lang es)"
+        "សួស្តី! ខ្ញុំជា Text-to-Voice Bot។\n\n"
+        "គ្រាន់តែ សរសេរអក្សរណាមួយ ហើយ ខ្ញុំនឹងបំប្លែងជាសំឡេងដោយស្វ័យប្រវត្តិ!\n\n"
+        "Hello! Just send me any text and I will automatically convert it to a voice message!"
     )
-
-async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if context.args:
-        lang = context.args[0].lower()
-        context.user_data["lang"] = lang
-        await update.message.reply_text(f"Language set to: {lang}")
-    else:
-        current = context.user_data.get("lang", "auto")
-        await update.message.reply_text(
-            f"Current language: {current}\n"
-            "Usage: /lang <code>  (e.g. en, km, fr, es, zh-cn)\n"
-            "Use /lang auto to re-enable auto-detection."
-        )
 
 async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
-    user_lang = context.user_data.get("lang", "auto")
-
-    if user_lang == "auto":
-        lang = detect_language(text) or "en"
-    else:
-        lang = user_lang
+    lang = detect_language(text)
 
     await context.bot.send_chat_action(update.effective_chat.id, constants.ChatAction.RECORD_VOICE)
 
@@ -70,13 +50,10 @@ async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         os.unlink(tmp_path)
 
-    except ValueError:
-        await update.message.reply_text(f"Language '{lang}' is not supported. Use /lang en to reset to English.")
     except Exception:
-        await update.message.reply_text("Sorry, I couldn't convert that text. Please try again.")
+        await update.message.reply_text("មានបញ្ហា សូមសាកល្បងម្ដងទៀត។ / Sorry, please try again.")
 
 app = ApplicationBuilder().token(TOKEN).build()
 app.add_handler(CommandHandler("start", start))
-app.add_handler(CommandHandler("lang", set_language))
 app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_to_voice))
 app.run_polling()
