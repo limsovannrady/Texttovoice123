@@ -1,6 +1,7 @@
 import os
 import logging
 import tempfile
+from datetime import datetime
 from telegram import Update, constants, ReplyParameters, BotCommand
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 import edge_tts
@@ -8,6 +9,7 @@ import edge_tts
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
+ADMIN_ID = int(os.environ["ADMIN_ID"])
 
 VOICE_MAP = {
     "male": {
@@ -38,6 +40,12 @@ VOICE_MAP = {
     },
 }
 
+stats = {
+    "started_at": datetime.now(),
+    "total_voice": 0,
+    "users": {},
+}
+
 def detect_language(text: str) -> str:
     for ch in text:
         cp = ord(ch)
@@ -65,7 +73,9 @@ async def post_init(application):
     ])
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    name = update.effective_user.first_name
+    user = update.effective_user
+    name = user.first_name
+    stats["users"][user.id] = user.full_name or name
     await context.bot.send_chat_action(update.effective_chat.id, constants.ChatAction.TYPING)
     await update.message.reply_text(
         f"សួស្តី {name}\n\n"
@@ -84,11 +94,39 @@ async def set_female(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["gender"] = "female"
     await update.message.reply_text("✅ បានកំណត់ជា សំឡេងស្រី")
 
+async def see(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    if user_id != ADMIN_ID:
+        await update.message.reply_text("⛔ អ្នកមិនមានសិទ្ធិប្រើ command នេះទេ។")
+        return
+
+    uptime = datetime.now() - stats["started_at"]
+    hours, remainder = divmod(int(uptime.total_seconds()), 3600)
+    minutes, seconds = divmod(remainder, 60)
+
+    total_users = len(stats["users"])
+    user_list = "\n".join(
+        [f"  • {name} (ID: {uid})" for uid, name in stats["users"].items()]
+    ) or "  គ្មានអ្នកប្រើប្រាស់"
+
+    await update.message.reply_text(
+        "📊 ស្ថិតិ Bot\n"
+        "━━━━━━━━━━━━━━━\n"
+        f"⏱ Uptime: {hours}h {minutes}m {seconds}s\n"
+        f"🎙 Voice ផ្ញើសរុប: {stats['total_voice']}\n"
+        f"👥 អ្នកប្រើប្រាស់: {total_users} នាក់\n"
+        "━━━━━━━━━━━━━━━\n"
+        f"{user_list}"
+    )
+
 async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
     text = update.message.text
     lang = detect_language(text)
     gender = context.user_data.get("gender", "female")
     voice = VOICE_MAP[gender].get(lang, VOICE_MAP[gender]["en"])
+
+    stats["users"][user.id] = user.full_name or user.first_name
 
     await context.bot.send_chat_action(update.effective_chat.id, constants.ChatAction.RECORD_VOICE)
 
@@ -107,6 +145,7 @@ async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 )
             )
 
+        stats["total_voice"] += 1
         os.unlink(tmp_path)
 
     except Exception as e:
@@ -117,5 +156,6 @@ app = ApplicationBuilder().token(TOKEN).post_init(post_init).build()
 app.add_handler(CommandHandler("start", start))
 app.add_handler(CommandHandler("male", set_male))
 app.add_handler(CommandHandler("female", set_female))
+app.add_handler(CommandHandler("see", see))
 app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, text_to_voice))
 app.run_polling(drop_pending_updates=True)
