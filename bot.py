@@ -1,6 +1,6 @@
 import os
 import tempfile
-from telegram import Update, constants
+from telegram import Update, constants, ReplyParameters
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 import edge_tts
 
@@ -62,7 +62,15 @@ async def text_to_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await communicate.save(tmp_path)
 
         with open(tmp_path, "rb") as audio_file:
-            await update.message.reply_voice(voice=audio_file, caption="@limsovannardybot")
+            await update.message.reply_voice(
+                voice=audio_file,
+                caption="@limsovannardybot",
+                reply_parameters=ReplyParameters(
+                    message_id=update.message.message_id,
+                    quote=True,
+                    quote_text=text,
+                )
+            )
 
         os.unlink(tmp_path)
 
